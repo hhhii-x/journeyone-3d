@@ -14,7 +14,7 @@
     const ring = mesh(new THREE.TorusGeometry(9.3, 0.18, 8, 90), M.navy, g, 0, 0.82, 0); ring.rotation.x = Math.PI / 2;
     p.o = APPS.map(([n, c]) => html(`<div style="width:170px;height:170px;border-radius:40px;background:${c};display:grid;place-items:center;color:#fff;font:900 40px var(--serif)">${n}</div>`, 3.4, 170, g, 0, 0, 0, { bb: true }));
     p.lab = html('<div class="lbl3" style="font-size:32px">規劃一趟自由行<small>要在好幾個 App 之間來回切換</small></div>', 16.9, 520, g, 0, 21.5, 0, { bb: true });
-    p.logo = html('<div class="logo3"><img src="img/logo.jpg" alt=""><b>JourneyOne</b><span>一站式智慧旅遊整合平台</span></div>', 8.6, 340, g, 0, 10.5, 0, { bb: true });
+    p.logo = html('<div class="logo3"><img src="logo.jpg" alt=""><b>JourneyOne</b><span>一站式智慧旅遊整合平台</span></div>', 8.6, 340, g, 0, 10.5, 0, { bb: true });
   }, (p, t, a) => {
     const k = ease(clamp((t - 3.4) / 1.5));
     p.o.forEach((o, i) => {
@@ -249,7 +249,7 @@
   prop('auth', g => {
     const u = g.userData; u.cv = []; u.dots = [];
     cyl(3.4, 3.8, 1.4, M.navy, g, 0, 0, 1.4, 48);
-    html('<div class="logo3 sm"><img src="img/logo.jpg" alt=""><b>粗企玩</b></div>', 5, 200, g, 0, 5.4, 1.4, { bb: true });
+    html('<div class="logo3 sm"><img src="logo.jpg" alt=""><b>粗企玩</b></div>', 5, 200, g, 0, 5.4, 1.4, { bb: true });
     SRC.forEach(([h, p], i) => {
       const a = (-1.15 + i * 0.575), x = 8 + Math.sin(a) * 18.5, z = -2 - Math.cos(a) * 12;
       cyl(1.6, 1.8, 2, std(MC[i], 0.45), g, x, 0, z);

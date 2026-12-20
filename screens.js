@@ -10,7 +10,7 @@ window.SCR = (function () {
   const tl = (t, n, m, x = '') => `<div class="pc tl"><span class="tm">${t}</span><div style="flex:1">${n}<small>${m}</small></div>${x}</div>`;
 
   const P = {
-    splash: `<div class="pg splash"><img src="img/logo.jpg" alt=""><b>JourneyOne 粗企玩</b><span>一趟旅程，只需要一個 App</span></div>`,
+    splash: `<div class="pg splash"><img src="logo.jpg" alt=""><b>JourneyOne 粗企玩</b><span>一趟旅程，只需要一個 App</span></div>`,
     fee: `<div class="pg" style="--c:#E0A21B">${sb}${hd('東京五日遊', '記帳與分帳')}<div class="bd">
       <div class="pc hl" data-k="pub"><div class="row"><div><small>公費餘額</small><b style="font-size:24px">NT$ 8,400</b></div><small>共 NT$ 15,000</small></div><div class="bar2"><i style="width:56%"></i></div></div>
       <div class="pc"><div class="row"><div>一蘭拉麵<small>公費支出・自動扣款</small></div><div style="text-align:right">¥ 3,600<small>≈ NT$ 760</small></div></div></div>
