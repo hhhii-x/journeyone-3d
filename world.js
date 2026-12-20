@@ -102,9 +102,9 @@ window.E = (function () {
   const ground = new THREE.Mesh(new THREE.CircleGeometry(2400, 96), new THREE.MeshBasicMaterial({ color: lin(SEA) }));
   ground.rotation.x = -Math.PI / 2; ground.position.y = -2; ground.material.depthWrite = false; ground.renderOrder = -3; scene.add(ground);
   // 地圖本體：以台灣為原點的亞太地圖貼圖（地圖資料載入後才畫上陸地）
-  const TWW = 5120, TWH = Math.round(TWW * MH / MW);
-  const [mc, mg] = cv(TWW, TWH);
-  const mapT = tex(mc);
+  // 地圖是預先畫好的圖片 map.jpg（Natural Earth 國界資料，經 world-atlas 繪製），網頁直接讀圖，各瀏覽器都能顯示
+  const mapT = new THREE.TextureLoader().load('map.jpg', t => { t.needsUpdate = true; });
+  mapT.encoding = THREE.sRGBEncoding; mapT.anisotropy = R ? R.capabilities.getMaxAnisotropy() : 1;
   // 地圖不受打光影響（顏色保持乾淨），模型的影子另用一層透明陰影面疊上
   const mapMesh = new THREE.Mesh(new THREE.PlaneGeometry(MW, MH), new THREE.MeshBasicMaterial({ map: mapT }));
   mapMesh.material.depthWrite = false; mapMesh.renderOrder = -2;
@@ -112,54 +112,7 @@ window.E = (function () {
   const shadowP = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.ShadowMaterial({ opacity: 0.14 }));
   shadowP.material.depthWrite = false; shadowP.renderOrder = -1;
   shadowP.rotation.x = -Math.PI / 2; shadowP.position.y = 0.02; shadowP.receiveShadow = true; scene.add(shadowP);
-  const PX = (dLon, lat) => [(dLon + TW[0] - LON_W) / (LON_E - LON_W) * TWW, (LAT_N - lat) / (LAT_N - LAT_S) * TWH];
-  const wrapD = d => ((d + 540) % 360) - 180;
-  function grid() {
-    mg.strokeStyle = 'rgba(110,140,180,.22)'; mg.lineWidth = 2;
-    for (let lon = 50; lon <= 200; lon += 10) { const [x] = PX(lon - TW[0], 0); mg.beginPath(); mg.moveTo(x, 0); mg.lineTo(x, TWH); mg.stroke(); }
-    for (let lat = -40; lat <= 60; lat += 10) { const [, y] = PX(0, lat); mg.beginPath(); mg.moveTo(0, y); mg.lineTo(TWW, y); mg.stroke(); }
-  }
-  // 地圖四邊淡出到海色，看不到切邊
-  function fadeEdges() {
-    const e = TWW * 0.07, c0 = 'rgba(196,217,238,1)', c1 = 'rgba(196,217,238,0)';
-    [[0, 0, e, 0, 0, 0, e, TWH], [TWW, 0, TWW - e, 0, TWW - e, 0, e, TWH], [0, 0, 0, e, 0, 0, TWW, e], [0, TWH, 0, TWH - e, 0, TWH - e, TWW, e]].forEach(([x0, y0, x1, y1, rx, ry, rw, rh]) => {
-      const g = mg.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, c0); g.addColorStop(1, c1); mg.fillStyle = g; mg.fillRect(rx, ry, rw, rh);
-    });
-  }
-  mg.fillStyle = SEA; mg.fillRect(0, 0, TWW, TWH); grid(); fadeEdges(); mapT.needsUpdate = true;
   const CITY = [['東京', 139.7, 35.7], ['大阪', 135.5, 34.7], ['首爾', 127, 37.5], ['上海', 121.5, 31.2], ['香港', 114.2, 22.3], ['曼谷', 100.5, 13.7], ['新加坡', 103.8, 1.35], ['峇里島', 115.2, -8.65], ['雪梨', 151.2, -33.9], ['杜拜', 55.3, 25.2]];
-  // 各站排在台灣南方的弧帶上（半徑約 310），這一帶的城市不寫字，免得壓在內容下面
-  const inBand = (x, z) => { const r = Math.hypot(x, z), a = Math.atan2(x, z) * 180 / Math.PI; return r > 230 && r < 430 && Math.abs(a) < 88; };
-  function drawWorld(world) {
-    const feats = topojson.feature(world, world.objects.countries).features;
-    const ring = r => { let d = wrapD(r[0][0] - TW[0]); r.forEach(([lon, lat], i) => { if (i) d += wrapD(lon - r[i - 1][0]); const [x, y] = PX(d, lat); i ? mg.lineTo(x, y) : mg.moveTo(x, y); }); mg.closePath(); };
-    const polys = f => f.geometry ? (f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : []) : [];
-    const paint = (f, fill, stroke, lw) => {
-      mg.beginPath(); polys(f).forEach(P => P.forEach(ring));
-      if (fill) { mg.fillStyle = fill; mg.fill('evenodd'); }
-      if (stroke) { mg.strokeStyle = stroke; mg.lineWidth = lw; mg.stroke(); }
-    };
-    mg.fillStyle = SEA; mg.fillRect(0, 0, TWW, TWH); grid();
-    // 陸地陰影 → 陸地 → 國界 → 台灣
-    const land = feats.filter(f => f.id !== '010');
-    mg.save(); mg.shadowColor = 'rgba(30,60,100,.30)'; mg.shadowBlur = 16; mg.shadowOffsetY = 6;
-    land.forEach(f => paint(f, LANDC)); mg.restore();
-    land.forEach(f => paint(f, null, '#CFD9E6', 1.6));
-    const tw = feats.find(f => f.id === '158'); if (tw) paint(tw, '#E8553E', '#C8432E', 1.6);
-    // 城市標籤
-    mg.textBaseline = 'middle';
-    CITY.forEach(([n, lon, lat]) => {
-      const [wx, wz] = LL(lon, lat); if (inBand(wx, wz)) return;
-      const [x, y] = PX(wrapD(lon - TW[0]), lat);
-      mg.fillStyle = '#16325C'; mg.beginPath(); mg.arc(x, y, 6, 0, 7); mg.fill();
-      mg.font = '600 30px "PingFang TC","Microsoft JhengHei",sans-serif'; mg.fillStyle = 'rgba(22,50,92,.78)'; mg.fillText(n, x + 12, y);
-    });
-    { const [x, y] = PX(0, TW[1]); mg.font = '700 40px "PingFang TC","Microsoft JhengHei",sans-serif'; mg.fillStyle = '#C8432E'; mg.fillText('台灣', x + 26, y + 2); }
-    fadeEdges();
-    mapT.needsUpdate = true;
-  }
-  fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json').then(r => r.json()).then(w => { if (window.topojson) drawWorld(w); }).catch(() => { });
-
   // 台灣：珊瑚色起點＋向外擴散的光圈
   const twDot = new THREE.Mesh(new THREE.CircleGeometry(3, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: lin('#E8553E') }));
   twDot.position.set(0, 0.12, 0); scene.add(twDot);
